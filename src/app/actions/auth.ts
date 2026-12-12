@@ -7,6 +7,7 @@ import { eq, count } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { createSession, destroySession, hashPassword, verifyPassword, safeNext } from "@/lib/auth";
 import { communityOn, getSettings } from "@/lib/settings";
+import { adminEmail, checkSetupToken, MIN_SETUP_TOKEN_LENGTH } from "@/lib/admin-setup";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -36,9 +37,21 @@ export async function signup(_: FormState, form: FormData): Promise<FormState> {
 
   // 管理者になれるのは ADMIN_EMAIL と一致する人だけ。未設定なら開発環境に限り最初の登録者を管理者にする
   // （本番で「最初に登録した誰か」がサイトを乗っ取れないようにするため）
-  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const admin = adminEmail();
   const noUsers = (db.select({ n: count() }).from(schema.users).get()?.n ?? 0) === 0;
-  const isFirst = adminEmail ? email === adminEmail : noUsers && process.env.NODE_ENV !== "production";
+  const isFirst = admin ? email === admin : noUsers && process.env.NODE_ENV !== "production";
+  // ADMIN_SETUP_TOKEN があれば、合言葉も合っている人だけ管理者にする。違うときは会員にもしない
+  // （会員として登録させると、そのメールが埋まって本人が管理者として登録できなくなる）
+  if (admin && isFirst) {
+    const check = checkSetupToken(String(form.get("setupToken") ?? ""));
+    if (check === "wrong") return { error: "管理者の合言葉が違います" };
+    if (check === "misconfigured") {
+      console.error(`[waltz] ADMIN_SETUP_TOKEN は ${MIN_SETUP_TOKEN_LENGTH} 文字以上にしてください。管理者の登録を止めています`);
+      return { error: "管理者の登録の設定に誤りがあります。サーバーの記録を確認してください" };
+    }
+    if (check === "unset" && process.env.NODE_ENV === "production")
+      console.warn("[waltz] ADMIN_SETUP_TOKEN が未設定のまま、ADMIN_EMAIL の登録を管理者にしました（README「最初の管理者」）");
+  }
   // コミュニティを閉じたサイト（記事メディアとして使う）では、管理者以外の登録を受け付けない
   if (!isFirst && !communityOn(getSettings())) return { error: "このサイトでは会員登録を受け付けていません" };
   const user = db

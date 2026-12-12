@@ -46,7 +46,7 @@ npm run dev     # http://localhost:3000
 ```bash
 npm ci
 npm run build
-SITE_URL=https://example.com ADMIN_EMAIL=you@example.com DATA_DIR=/var/lib/waltz node .next/standalone/server.js
+SITE_URL=https://example.com ADMIN_EMAIL=you@example.com ADMIN_SETUP_TOKEN=<合言葉> DATA_DIR=/var/lib/waltz node .next/standalone/server.js
 ```
 
 `.next/standalone` を使う場合は、`.next/static`・`public`・`drizzle` を同じ階層にコピーしてください（Dockerfile と同じ構成）。
@@ -55,7 +55,7 @@ SITE_URL=https://example.com ADMIN_EMAIL=you@example.com DATA_DIR=/var/lib/waltz
 
 ```bash
 docker build -t waltz .
-docker run -p 3000:3000 -v waltz-data:/data -e SITE_URL=https://example.com -e ADMIN_EMAIL=you@example.com waltz
+docker run -p 3000:3000 -v waltz-data:/data -e SITE_URL=https://example.com -e ADMIN_EMAIL=you@example.com -e ADMIN_SETUP_TOKEN=<合言葉> waltz
 ```
 
 空の DB にサンプルデータを入れるときは `-e SEED_DEMO=1` を付けます。誰でも触れる公開デモにするときは `-e DEMO_MODE=1` を付けます（毎朝4時に初期化され、計測タグの設定は無効になります）。
@@ -63,6 +63,8 @@ docker run -p 3000:3000 -v waltz-data:/data -e SITE_URL=https://example.com -e A
 ### 最初の管理者
 
 本番では、**環境変数 `ADMIN_EMAIL` と同じメールアドレスで登録した人だけが管理者になります。** 未設定のまま公開すると、誰も管理者になれません（公開直後に第三者が先に登録してサイトを乗っ取るのを防ぐため）。
+
+waltz はメールの持ち主かどうかを確かめません。公開してから本人が登録するまでの間に、`ADMIN_EMAIL` を推測した人が先に登録すると管理者になれてしまいます。**`ADMIN_SETUP_TOKEN`（合言葉・16文字以上）も設定してください。** 設定すると、`ADMIN_EMAIL` の人がまだ登録していない間だけ登録画面に「管理者の合言葉」の欄が出て、合言葉も合っている人だけが管理者になります（違うときは会員としても登録しません）。合言葉は、例えば `openssl rand -base64 24` で作れます。管理者の登録が済んだら、合言葉は消してかまいません。
 
 ### サブディレクトリに置く
 
@@ -158,6 +160,7 @@ waltz は WordPress の REST API（`/wp-json/wp/v2/posts`）と、opus connector
 |---|---|
 | `SITE_URL` | 公開URL。sitemap・RSS・llms.txt・OGP に使う |
 | `ADMIN_EMAIL` | このメールで登録した人を管理者にする（本番では必須） |
+| `ADMIN_SETUP_TOKEN` | 管理者として登録するときに入れる合言葉（16文字以上・本番では推奨）。実行時に読む |
 | `DATA_DIR` | データ保存先（既定 `./data`） |
 | `NEXT_PUBLIC_BASE_PATH` | サブディレクトリに置くときの接頭辞（ビルド時） |
 | `NEXT_PUBLIC_ARTICLE_PATH` | 記事の URL の置き場（ビルド時）。既定は `articles`（`/articles/{slug}`）。空文字にすると `/{slug}`（WordPress の「投稿名」と同じ形。`/articles/{slug}` は 301 で転送） |

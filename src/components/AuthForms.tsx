@@ -22,7 +22,7 @@ export function LoginForm({ next }: { next?: string }) {
   );
 }
 
-export function SignupForm({ next }: { next?: string }) {
+export function SignupForm({ next, setupToken = false }: { next?: string; setupToken?: boolean }) {
   const [state, action, pending] = useActionState(signup, undefined);
   return (
     <form action={action} className="space-y-4">
@@ -52,6 +52,13 @@ export function SignupForm({ next }: { next?: string }) {
         <input id="password" name="password" type="password" minLength={8} autoComplete="new-password" required className="field" />
         <p className="hint">8文字以上</p>
       </div>
+      {setupToken && (
+        <div>
+          <label className="label" htmlFor="setupToken">管理者の合言葉（管理者として登録する人だけ）</label>
+          <input id="setupToken" name="setupToken" type="password" autoComplete="off" className="field" />
+          <p className="hint">サーバーの環境変数 ADMIN_SETUP_TOKEN に設定した値です</p>
+        </div>
+      )}
       {state?.error && <p className="text-sm text-red-600" role="alert">{state.error}</p>}
       <button className="btn btn-primary w-full" disabled={pending}>{pending ? "登録中…" : "登録して参加する"}</button>
     </form>
