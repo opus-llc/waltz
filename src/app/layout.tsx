@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { adsenseClient, coverColorVars, getSettings } from "@/lib/settings";
-import { getBrand } from "@/lib/brand";
+import { defaultShareImage, getBrand } from "@/lib/brand";
 import { withBase } from "@/lib/base-path";
 import { isDemo, isNoindex, resetDemoIfStale } from "@/lib/demo";
 import { PostHogInit } from "@/components/PostHogInit";
@@ -14,6 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const s = getSettings();
   const adsense = adsenseClient(s);
   const brand = getBrand();
+  const share = defaultShareImage(brand);
   return {
     // /favicon.ico は route（src/app/favicon.ico/route.ts）。public/brand/ にアイコンがあれば足す
     icons: {
@@ -23,7 +24,13 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(s.siteUrl),
     title: { default: `${s.siteName}｜${s.tagline}`, template: `%s｜${s.siteName}` },
     description: s.description,
-    openGraph: { siteName: s.siteName, type: "website", locale: "ja_JP" },
+    openGraph: {
+      siteName: s.siteName,
+      type: "website",
+      locale: "ja_JP",
+      ...(share ? { images: [{ url: share.url, width: share.width, height: share.height }] } : {}),
+    },
+    ...(share ? { twitter: { card: share.large ? "summary_large_image" : "summary", images: [share.url] } } : {}),
     alternates: { types: { "application/rss+xml": "/feed.xml" } },
     // 公開デモと、公開前の確認環境（NOINDEX=1）は検索エンジンから外す
     ...(isNoindex() ? { robots: { index: false, follow: false } } : {}),

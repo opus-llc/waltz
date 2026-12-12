@@ -9,6 +9,7 @@ import { withBase } from "@/lib/base-path";
  *   favicon.ico         … /favicon.ico
  *   icon.png            … ブラウザのタブ・検索結果のアイコン（512×512 など正方形）
  *   apple-touch-icon.png … iPhone のホーム画面（180×180）
+ *   og.png              … SNS で共有したときの画像（1200×630 など横長）。無ければ icon.png を小さい画像として使う
  * 起動中にファイルは変わらないので、最初に一度だけ調べる。
  */
 
@@ -18,6 +19,7 @@ export type Brand = {
   favicon: boolean;
   icon: string | null;
   appleIcon: string | null;
+  og: BrandImage | null;
 };
 
 export const BRAND_DIR = path.join(process.cwd(), "public", "brand");
@@ -48,6 +50,9 @@ function readBrand(dir: string): Brand {
     favicon: has("favicon.ico"),
     icon: has("icon.png") ? withBase("/brand/icon.png") : null,
     appleIcon: has("apple-touch-icon.png") ? withBase("/brand/apple-touch-icon.png") : null,
+    og: has("og.png")
+      ? { src: withBase("/brand/og.png"), ...(pngSize(fs.readFileSync(path.join(dir, "og.png")).subarray(0, 24)) ?? {}) }
+      : null,
   };
 }
 
@@ -60,3 +65,13 @@ export function getBrand(): Brand {
 
 /** テスト用: 任意のフォルダを読む */
 export const readBrandFrom = readBrand;
+
+/**
+ * 記事に表紙の画像が無いページで、og:image に出す画像。og.png があれば大きい画像、無ければ icon.png を小さい画像で出す。
+ * どちらも無ければ null（og:image を出さない＝従来どおり）
+ */
+export function defaultShareImage(brand: Brand): { url: string; width?: number; height?: number; large: boolean } | null {
+  if (brand.og) return { url: brand.og.src, width: brand.og.width, height: brand.og.height, large: true };
+  if (brand.icon) return { url: brand.icon, width: 512, height: 512, large: false };
+  return null;
+}

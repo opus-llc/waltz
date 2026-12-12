@@ -15,6 +15,7 @@ import { Avatar } from "@/components/Avatar";
 import { PostCard } from "@/components/PostCard";
 import { Composer } from "@/components/Composer";
 import { articlePath } from "@/lib/paths";
+import { defaultShareImage, getBrand } from "@/lib/brand";
 
 export async function generateMetadata({ params }: PageProps<"/articles/[slug]">): Promise<Metadata> {
   const row = getPublishedArticle((await params).slug);
@@ -22,6 +23,9 @@ export async function generateMetadata({ params }: PageProps<"/articles/[slug]">
   const a = row.article;
   const title = a.seoTitle || a.title;
   const description = a.seoDescription || a.excerpt;
+  // 表紙の画像が無い記事は、サイトの共有画像（public/brand/og.png か icon.png）を出す。
+  // 記事の openGraph は layout の openGraph を丸ごと置き換えるので、ここでも入れる
+  const share = defaultShareImage(getBrand());
   return {
     title,
     description,
@@ -32,9 +36,14 @@ export async function generateMetadata({ params }: PageProps<"/articles/[slug]">
       description,
       publishedTime: a.publishedAt?.toISOString(),
       modifiedTime: a.updatedAt.toISOString(),
-      ...(a.coverUrl ? { images: [a.coverUrl] } : {}),
+      ...(a.coverUrl ? { images: [a.coverUrl] } : share ? { images: [{ url: share.url, width: share.width, height: share.height }] } : {}),
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: {
+      card: a.coverUrl || share?.large ? "summary_large_image" : "summary",
+      title,
+      description,
+      ...(a.coverUrl ? { images: [a.coverUrl] } : share ? { images: [share.url] } : {}),
+    },
   };
 }
 

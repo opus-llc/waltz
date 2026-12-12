@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { communityOn, getSettings } from "@/lib/settings";
 import { featuredArticles, listArticles, listCommunities, feed, communityEvents, categoriesWithCounts } from "@/lib/queries";
@@ -7,6 +8,26 @@ import { Avatar } from "@/components/Avatar";
 import { PostBody } from "@/components/PostBody";
 import { formatDate, formatDateTime, timeAgo } from "@/lib/format";
 import { articlePath } from "@/lib/paths";
+import { defaultShareImage, getBrand } from "@/lib/brand";
+
+// トップの正規 URL。siteUrl から組み立てる（/blog などの下に置いたサイトでも、そのままの URL になる）。
+// 記事・カテゴリには既にあり、トップだけ無かった（2026-12-12 shokei.media・sonata-ai.app/blog で確認）
+export async function generateMetadata(): Promise<Metadata> {
+  const { siteUrl, siteName } = getSettings();
+  const url = siteUrl.replace(/\/$/, "");
+  // openGraph は layout の値を丸ごと置き換えるので、サイト名・共有画像もここで入れ直す
+  const share = defaultShareImage(getBrand());
+  return {
+    alternates: { canonical: url, types: { "application/rss+xml": "/feed.xml" } },
+    openGraph: {
+      url,
+      siteName,
+      type: "website",
+      locale: "ja_JP",
+      ...(share ? { images: [{ url: share.url, width: share.width, height: share.height }] } : {}),
+    },
+  };
+}
 
 export default function Home() {
   const s = getSettings();
