@@ -138,6 +138,8 @@ export function getArticleTags(articleId: number) {
     .all();
 }
 
+// 副問い合わせの中で外側の列を指すときは ${表}.id と書く。${表.id} だと結合の無い問い合わせで "id" とだけ出て、
+// 副問い合わせ側の表の id と比べてしまう（2026-12-12: カテゴリの記事数がずっと誤っていた）
 export function categoriesWithCounts() {
   return db
     .select({
@@ -145,7 +147,7 @@ export function categoriesWithCounts() {
       slug: categories.slug,
       name: categories.name,
       description: categories.description,
-      n: sql<number>`(select count(*) from ${articles} a where a.category_id = ${categories.id} and a.type = 'post' and a.status = 'published' and a.published_at <= unixepoch())`,
+      n: sql<number>`(select count(*) from ${articles} a where a.category_id = ${categories}.id and a.type = 'post' and a.status = 'published' and a.published_at <= unixepoch())`,
     })
     .from(categories)
     .orderBy(categories.sort, categories.id)
@@ -314,13 +316,13 @@ export function listCommunities(viewerId?: number | null) {
       description: communities.description,
       icon: communities.icon,
       color: communities.color,
-      memberCount: sql<number>`(select count(*) from ${communityMembers} m where m.community_id = ${communities.id})`,
-      postCount: sql<number>`(select count(*) from ${posts} p where p.community_id = ${communities.id} and p.hidden = 0)`,
-      joined: sql<number>`exists(select 1 from ${communityMembers} m where m.community_id = ${communities.id} and m.user_id = ${viewer})`,
+      memberCount: sql<number>`(select count(*) from ${communityMembers} m where m.community_id = ${communities}.id)`,
+      postCount: sql<number>`(select count(*) from ${posts} p where p.community_id = ${communities}.id and p.hidden = 0)`,
+      joined: sql<number>`exists(select 1 from ${communityMembers} m where m.community_id = ${communities}.id and m.user_id = ${viewer})`,
     })
     .from(communities)
     .where(eq(communities.archived, false))
-    .orderBy(desc(sql`(select count(*) from ${communityMembers} m where m.community_id = ${communities.id})`))
+    .orderBy(desc(sql`(select count(*) from ${communityMembers} m where m.community_id = ${communities}.id)`))
     .all()
     .map((c) => ({ ...c, memberCount: Number(c.memberCount), postCount: Number(c.postCount), joined: Boolean(c.joined) }));
 }
