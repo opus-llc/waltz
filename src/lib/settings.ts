@@ -32,6 +32,8 @@ export const DEFAULT_SETTINGS = {
   adsenseClient: "",
   /** 公開側の全ページでヘッダーのすぐ下に出す広告表記（プレーンテキスト・200文字まで） */
   noticeBar: "",
+  /** 画像の無い記事カバーの配色。「#濃い色:#明るい色」をカンマ区切りで1〜6組。空なら waltz の既定の6色（components/ArticleCover.tsx） */
+  coverColors: "",
 };
 
 export type Settings = typeof DEFAULT_SETTINGS;
@@ -66,4 +68,28 @@ export function saveSettings(values: Partial<Settings>) {
       .onConflictDoUpdate({ target: schema.settings.key, set: { value } })
       .run();
   }
+}
+
+/** 記事カバーの色の組の数（components/ArticleCover.tsx の既定の配色と同じ数） */
+export const COVER_SLOTS = 6;
+const COVER_PAIR = /^#[0-9a-fA-F]{6}:#[0-9a-fA-F]{6}$/;
+
+/** 「#濃い色:#明るい色,…」を読む。空・形式違い・7組以上は null（既定の配色のまま） */
+export function parseCoverColors(value: string): [string, string][] | null {
+  const items = value.split(",").map((v) => v.trim()).filter(Boolean);
+  if (items.length === 0 || items.length > COVER_SLOTS || !items.every((v) => COVER_PAIR.test(v))) return null;
+  return items.map((v) => v.toLowerCase().split(":") as [string, string]);
+}
+
+/** html 要素に載せる CSS 変数（--cover-0-a … --cover-5-b）。組が6より少なければ繰り返して埋める */
+export function coverColorVars(value: string): Record<string, string> {
+  const pairs = parseCoverColors(value);
+  if (!pairs) return {};
+  const vars: Record<string, string> = {};
+  for (let i = 0; i < COVER_SLOTS; i++) {
+    const [a, b] = pairs[i % pairs.length];
+    vars[`--cover-${i}-a`] = a;
+    vars[`--cover-${i}-b`] = b;
+  }
+  return vars;
 }

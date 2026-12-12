@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { and, eq, ne } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireAdmin, requireEditor } from "@/lib/auth";
-import { DEFAULT_SETTINGS, saveSettings, type Settings } from "@/lib/settings";
+import { DEFAULT_SETTINGS, parseCoverColors, saveSettings, type Settings } from "@/lib/settings";
 import { isDemo } from "@/lib/demo";
 import { isValidSlug, parseJstLocal, slugify } from "@/lib/format";
 import { plainExcerpt } from "@/lib/markdown";
@@ -208,6 +208,7 @@ export async function updateSettings(_: FormState, form: FormData): Promise<Form
     adsenseClient: v("adsenseClient").replace(/^pub-/, "ca-pub-"),
     // プレーンテキストの1行にする（タグは取り除き、表示時も React がエスケープする）
     noticeBar: v("noticeBar").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 200),
+    coverColors: v("coverColors").replace(/\s+/g, ""),
   };
   try {
     next.ctaBlocks = JSON.stringify(validateCtaJson(String(form.get("ctaBlocks") ?? "")));
@@ -217,6 +218,8 @@ export async function updateSettings(_: FormState, form: FormData): Promise<Form
   }
   if (!next.siteName) return { error: "サイト名を入力してください" };
   if (!/^#[0-9a-fA-F]{6}$/.test(next.accentColor!)) return { error: "テーマカラーは #RRGGBB 形式で入力してください" };
+  if (next.coverColors && !parseCoverColors(next.coverColors))
+    return { error: "記事カバーの配色は「#濃い色:#明るい色」をカンマ区切りで6組まで入力してください" };
   if (!/^https?:\/\/[^\s]+$/.test(next.siteUrl!)) return { error: "サイトURLは http(s):// から入力してください" };
   if (next.ga4Id && !/^G-[A-Z0-9]{4,20}$/.test(next.ga4Id)) return { error: "GA4 測定IDは G- から始まる形式で入力してください" };
   if (next.posthogKey && !/^phc_[A-Za-z0-9]{20,80}$/.test(next.posthogKey)) return { error: "PostHog のプロジェクトキーは phc_ から始まる値です" };

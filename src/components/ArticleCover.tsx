@@ -35,7 +35,10 @@ export function ArticleCover({
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={withBase(coverUrl)} alt={coverAlt ?? ""} className={`aspect-[1200/630] w-full object-cover ${className}`} loading="lazy" />;
   }
-  const [dark, light] = PALETTES[hash(title) % PALETTES.length];
+  // サイト設定「記事カバーの配色」があれば layout が --cover-N-a/b を入れる。無ければ既定の色
+  const slot = hash(title) % PALETTES.length;
+  const dark = `var(--cover-${slot}-a, ${PALETTES[slot][0]})`;
+  const light = `var(--cover-${slot}-b, ${PALETTES[slot][1]})`;
   const text = size === "lg" ? "text-2xl sm:text-3xl" : size === "md" ? "text-lg" : "text-sm";
   return (
     <div

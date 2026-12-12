@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { adsenseClient, getSettings } from "@/lib/settings";
+import { adsenseClient, coverColorVars, getSettings } from "@/lib/settings";
+import { getBrand } from "@/lib/brand";
+import { withBase } from "@/lib/base-path";
 import { isDemo, isNoindex, resetDemoIfStale } from "@/lib/demo";
 import { PostHogInit } from "@/components/PostHogInit";
 import "./globals.css";
@@ -11,7 +13,13 @@ export async function generateMetadata(): Promise<Metadata> {
   resetDemoIfStale();
   const s = getSettings();
   const adsense = adsenseClient(s);
+  const brand = getBrand();
   return {
+    // /favicon.ico は route（src/app/favicon.ico/route.ts）。public/brand/ にアイコンがあれば足す
+    icons: {
+      icon: [{ url: withBase("/favicon.ico"), sizes: "any" }, ...(brand.icon ? [{ url: brand.icon, type: "image/png" }] : [])],
+      ...(brand.appleIcon ? { apple: brand.appleIcon } : {}),
+    },
     metadataBase: new URL(s.siteUrl),
     title: { default: `${s.siteName}｜${s.tagline}`, template: `%s｜${s.siteName}` },
     description: s.description,
@@ -80,7 +88,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   const host = siteHost(s.siteUrl);
   const loader = host ? analyticsLoader({ host, gtm, ga4, tagUrl, concerto: concertoSite && concertoSrc ? { site: concertoSite, src: `${concertoSrc}/tag.js` } : null, adsense }) : null;
   return (
-    <html lang="ja" style={{ ["--accent" as string]: accent }}>
+    <html lang="ja" style={{ ["--accent" as string]: accent, ...coverColorVars(s.coverColors) }}>
       <body className="min-h-dvh antialiased">
         {gtm && (
           <noscript>

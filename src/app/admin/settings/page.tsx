@@ -24,6 +24,11 @@ export default async function AdminSettings() {
             <div><label className="label" htmlFor="accentColor">テーマカラー</label><input id="accentColor" name="accentColor" defaultValue={s.accentColor} pattern="#[0-9a-fA-F]{6}" className="field font-mono" /></div>
             <div><label className="label" htmlFor="siteUrl">サイトURL</label><input id="siteUrl" name="siteUrl" defaultValue={s.siteUrl} className="field" /><p className="hint">環境変数 SITE_URL があればそちらが優先</p></div>
           </div>
+          <div>
+            <label className="label" htmlFor="coverColors">記事カバーの配色</label>
+            <input id="coverColors" name="coverColors" defaultValue={s.coverColors} placeholder="#0b3a5e:#7ec66c,#0e6f74:#9ad98a" className="field font-mono" />
+            <p className="hint">画像の無い記事の表紙の色。「#濃い色:#明るい色」をカンマ区切りで6組まで。空なら既定の6色。ロゴとアイコンは public/brand/ に置きます（README）</p>
+          </div>
           <div><label className="label" htmlFor="footerNote">フッターの注記</label><input id="footerNote" name="footerNote" defaultValue={s.footerNote} className="field" /></div>
         </section>
         <section className="space-y-4 rounded-2xl border border-line bg-white p-5">

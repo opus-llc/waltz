@@ -2,17 +2,24 @@ import Link from "next/link";
 import { communityOn, getSettings } from "@/lib/settings";
 import { categoriesWithCounts, getPublishedArticle } from "@/lib/queries";
 import { withBase } from "@/lib/base-path";
+import { getBrand } from "@/lib/brand";
 
 export function SiteFooter() {
   const s = getSettings();
   const cats = categoriesWithCounts();
   // 固定ページは作られているものだけ出す（無いページへのリンクを置かない）
   const hasPage = (slug: string) => !!getPublishedArticle(slug, "page");
+  const { logo } = getBrand();
   return (
     <footer className="mt-24 border-t border-line bg-soft">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-[2fr_1fr_1fr]">
         <div>
-          <p className="font-serif text-lg font-bold">{s.siteName}</p>
+          {logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logo.src} width={logo.width} height={logo.height} alt={s.siteName} className="h-12 w-auto" loading="lazy" />
+          ) : (
+            <p className="font-serif text-lg font-bold">{s.siteName}</p>
+          )}
           <p className="mt-2 max-w-md text-sm leading-relaxed text-muted">{s.description}</p>
         </div>
         <div>
