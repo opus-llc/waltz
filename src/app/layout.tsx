@@ -67,6 +67,7 @@ function siteHost(siteUrl: string): string | null {
 /**
  * 計測タグと広告（AdSense）の読み込み。**サイトURL（SITE_URL）のホストで開いたときだけ動かす。**
  * 中継の手前の URL（Cloud Run の直接の URL など）や手元の確認で開いた分を、本番の計測に混ぜないため。
+ * 管理画面（/admin）を開いたときも読み込まない（運営者の閲覧と広告を、読者の数字に混ぜないため）。
  * concerto のタグは、next/script だと document.currentScript が取れず data-site が読めないので、設定を先にグローバルへ置いてから読み込む
  */
 function analyticsLoader(o: { host: string; gtm: string | null; ga4: string | null; tagUrl: string | null; concerto: { site: string; src: string } | null; adsense: string | null }): string | null {
@@ -78,7 +79,7 @@ function analyticsLoader(o: { host: string; gtm: string | null; ga4: string | nu
   // AdSense は Google の指定どおり crossorigin="anonymous" で読む
   if (o.adsense) parts.push(`load("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+${JSON.stringify(o.adsense)},1);`);
   if (!parts.length) return null;
-  return `(function(w,d){if(location.hostname!==${JSON.stringify(o.host)})return;function load(src,cors){var j=d.createElement("script");j.async=true;if(cors)j.crossOrigin="anonymous";j.src=src;d.head.appendChild(j)}${parts.join("")}})(window,document);`;
+  return `(function(w,d){if(location.hostname!==${JSON.stringify(o.host)})return;if(/^\\/admin(\\/|$)/.test(location.pathname))return;function load(src,cors){var j=d.createElement("script");j.async=true;if(cors)j.crossOrigin="anonymous";j.src=src;d.head.appendChild(j)}${parts.join("")}})(window,document);`;
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

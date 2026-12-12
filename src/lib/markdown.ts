@@ -51,6 +51,10 @@ export function renderMarkdown(md: string): { html: string; toc: TocItem[] } {
       }),
       a: (tagName, attribs) => {
         const external = /^https?:\/\//.test(attribs.href ?? "");
+        // ASP（アフィリエイト）の広告リンクは、検索エンジンに広告と伝える（Google の決まり: rel="sponsored"）
+        if (external && isAffiliateUrl(attribs.href ?? "")) {
+          return { tagName, attribs: { ...attribs, target: "_blank", rel: "sponsored nofollow noopener noreferrer" } };
+        }
         // サイト内の絶対パス（/articles/... など）はサブディレクトリ設置時の接頭辞を付ける
         const href = attribs.href?.startsWith("/") ? withBase(attribs.href) : attribs.href;
         return {
@@ -61,6 +65,16 @@ export function renderMarkdown(md: string): { html: string; toc: TocItem[] } {
     },
   });
   return { html, toc };
+}
+
+/** 主な ASP（アフィリエイトの配信元）の広告リンクか。本文中の直リンクに sponsored を付けるために使う */
+const AFFILIATE_HOST = /(^|\.)(a8\.net|afi-b\.com|accesstrade\.net|valuecommerce\.com|valuecommerce\.ne\.jp|moshimo\.com|felmat\.net|rentracks\.jp|tcs-asp\.net|smart-c\.jp)$/i;
+export function isAffiliateUrl(href: string): boolean {
+  try {
+    return AFFILIATE_HOST.test(new URL(href).hostname);
+  } catch {
+    return false;
+  }
 }
 
 /** 本文から抜粋を作る（抜粋が未入力のとき用） */
