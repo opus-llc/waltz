@@ -30,6 +30,8 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { bodySizeLimit: "6mb", ...(allowedOrigins.length ? { allowedOrigins } : {}) },
     validateRSCRequestHeaders,
+    // next dev が AGENTS.md に「Next の CLI が出す更新の催促に従う」よう AI 向けの文を書き足すのを止める（OSS のリポジトリに入れない）
+    agentUpgrade: false,
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
