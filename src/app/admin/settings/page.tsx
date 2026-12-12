@@ -45,6 +45,20 @@ export default async function AdminSettings() {
           </div>
         </section>
         <section className="space-y-4 rounded-2xl border border-line bg-white p-5">
+          <h2 className="font-bold">広告</h2>
+          {isDemo() && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">デモ環境では AdSense のパブリッシャーIDは保存されません。</p>}
+          <div>
+            <label className="label" htmlFor="adsenseClient">Google AdSense のパブリッシャーID</label>
+            <input id="adsenseClient" name="adsenseClient" defaultValue={s.adsenseClient} placeholder="ca-pub-0000000000000000" className="field font-mono" />
+            <p className="hint">入れると、全ページにサイト確認用の meta を出し、広告の読み込み（サイトURLのホストで開いたときだけ）と /ads.txt を有効にします。自動広告の設定は AdSense の管理画面で行います</p>
+          </div>
+          <div>
+            <label className="label" htmlFor="noticeBar">広告表記</label>
+            <input id="noticeBar" name="noticeBar" defaultValue={s.noticeBar} maxLength={200} placeholder="当サイトはアフィリエイト広告・Google AdSense を利用しています" className="field" />
+            <p className="hint">公開側の全ページで、ヘッダーのすぐ下に1行で出します（200文字まで・HTML は使えません）。空なら出しません。アフィリエイトや広告を載せる場合、ステルスマーケティングの規制で、広告であることが分かる表示が求められます</p>
+          </div>
+        </section>
+        <section className="space-y-4 rounded-2xl border border-line bg-white p-5">
           <h2 className="font-bold">サイトの使い方</h2>
           <label className="flex min-h-[44px] items-center gap-2 text-sm">
             <input type="checkbox" name="communityEnabled" defaultChecked={s.communityEnabled !== "0"} className="h-5 w-5" />

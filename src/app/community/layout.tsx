@@ -5,6 +5,7 @@ import { joinedCommunities, unreadCount, communityEvents, newMembers, featuredAr
 import { formatDateTime } from "@/lib/format";
 import { SideNav, BottomTabs } from "@/components/CommunityNav";
 import { Avatar } from "@/components/Avatar";
+import { NoticeBar } from "@/components/NoticeBar";
 import { logout } from "@/app/actions/auth";
 import { articlePath } from "@/lib/paths";
 import { notFound } from "next/navigation";
@@ -36,6 +37,7 @@ export default async function CommunityLayout({ children }: { children: React.Re
           )}
         </div>
       </header>
+      <NoticeBar />
 
       <div className="mx-auto grid max-w-[1180px] gap-6 px-0 sm:px-4 lg:grid-cols-[230px_minmax(0,1fr)_300px]">
         {/* 左: ナビ */}

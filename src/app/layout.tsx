@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
-import { getSettings } from "@/lib/settings";
-import { isDemo, resetDemoIfStale } from "@/lib/demo";
+import { adsenseClient, getSettings } from "@/lib/settings";
+import { isDemo, isNoindex, resetDemoIfStale } from "@/lib/demo";
 import { PostHogInit } from "@/components/PostHogInit";
 import "./globals.css";
 
@@ -10,13 +10,17 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   resetDemoIfStale();
   const s = getSettings();
+  const adsense = adsenseClient(s);
   return {
     metadataBase: new URL(s.siteUrl),
     title: { default: `${s.siteName}｜${s.tagline}`, template: `%s｜${s.siteName}` },
     description: s.description,
     openGraph: { siteName: s.siteName, type: "website", locale: "ja_JP" },
     alternates: { types: { "application/rss+xml": "/feed.xml" } },
-    ...(isDemo() ? { robots: { index: false, follow: false } } : {}),
+    // 公開デモと、公開前の確認環境（NOINDEX=1）は検索エンジンから外す
+    ...(isNoindex() ? { robots: { index: false, follow: false } } : {}),
+    // AdSense のサイト確認用。meta は外部への送信を伴わないので、ホストは問わず出す
+    ...(adsense ? { other: { "google-adsense-account": adsense } } : {}),
   };
 }
 
@@ -46,18 +50,20 @@ function siteHost(siteUrl: string): string | null {
 }
 
 /**
- * 計測タグの読み込み。**サイトURL（SITE_URL）のホストで開いたときだけ動かす。**
+ * 計測タグと広告（AdSense）の読み込み。**サイトURL（SITE_URL）のホストで開いたときだけ動かす。**
  * 中継の手前の URL（Cloud Run の直接の URL など）や手元の確認で開いた分を、本番の計測に混ぜないため。
  * concerto のタグは、next/script だと document.currentScript が取れず data-site が読めないので、設定を先にグローバルへ置いてから読み込む
  */
-function analyticsLoader(o: { host: string; gtm: string | null; ga4: string | null; tagUrl: string | null; concerto: { site: string; src: string } | null }): string | null {
+function analyticsLoader(o: { host: string; gtm: string | null; ga4: string | null; tagUrl: string | null; concerto: { site: string; src: string } | null; adsense: string | null }): string | null {
   const parts: string[] = [];
   if (o.gtm) parts.push(`w.dataLayer=w.dataLayer||[];w.dataLayer.push({"gtm.start":Date.now(),event:"gtm.js"});load("https://www.googletagmanager.com/gtm.js?id="+${JSON.stringify(o.gtm)});`);
   if (o.ga4) parts.push(`w.dataLayer=w.dataLayer||[];w.gtag=w.gtag||function(){w.dataLayer.push(arguments)};w.gtag("js",new Date());w.gtag("config",${JSON.stringify(o.ga4)});load("https://www.googletagmanager.com/gtag/js?id="+${JSON.stringify(o.ga4)});`);
   if (o.tagUrl) parts.push(`load(${JSON.stringify(o.tagUrl)});`);
   if (o.concerto) parts.push(`w.concertoSettings={site:${JSON.stringify(o.concerto.site)}};load(${JSON.stringify(o.concerto.src)});`);
+  // AdSense は Google の指定どおり crossorigin="anonymous" で読む
+  if (o.adsense) parts.push(`load("https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client="+${JSON.stringify(o.adsense)},1);`);
   if (!parts.length) return null;
-  return `(function(w,d){if(location.hostname!==${JSON.stringify(o.host)})return;function load(src){var j=d.createElement("script");j.async=true;j.src=src;d.head.appendChild(j)}${parts.join("")}})(window,document);`;
+  return `(function(w,d){if(location.hostname!==${JSON.stringify(o.host)})return;function load(src,cors){var j=d.createElement("script");j.async=true;if(cors)j.crossOrigin="anonymous";j.src=src;d.head.appendChild(j)}${parts.join("")}})(window,document);`;
 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -70,8 +76,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   const posthog = !isDemo() && /^phc_[A-Za-z0-9]{20,80}$/.test(s.posthogKey) ? s.posthogKey : null;
   const concertoSite = !isDemo() && UUID.test(s.concertoSiteId) ? s.concertoSiteId.toLowerCase() : null;
   const concertoSrc = concertoSite ? concertoOrigin(s.concertoOrigin) : null;
+  const adsense = adsenseClient(s);
   const host = siteHost(s.siteUrl);
-  const loader = host ? analyticsLoader({ host, gtm, ga4, tagUrl, concerto: concertoSite && concertoSrc ? { site: concertoSite, src: `${concertoSrc}/tag.js` } : null }) : null;
+  const loader = host ? analyticsLoader({ host, gtm, ga4, tagUrl, concerto: concertoSite && concertoSrc ? { site: concertoSite, src: `${concertoSrc}/tag.js` } : null, adsense }) : null;
   return (
     <html lang="ja" style={{ ["--accent" as string]: accent }}>
       <body className="min-h-dvh antialiased">

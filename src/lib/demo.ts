@@ -6,6 +6,9 @@ import { seedDemo } from "@/db/seed";
 /** 公開デモ環境かどうか（DEMO_MODE=1）。誰でも管理者でログインできる前提で、危険な設定を止める */
 export const isDemo = () => process.env.DEMO_MODE === "1";
 
+/** 検索エンジンから外すか。公開デモ（DEMO_MODE=1）と、公開前の確認環境（NOINDEX=1・実行時に読む） */
+export const isNoindex = () => isDemo() || process.env.NOINDEX === "1";
+
 const KEY = "_demoSeededOn"; // src/lib/demo-boot.ts と同じキー
 const jstToday = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10);
 const jstHour = () => new Date(Date.now() + 9 * 3600_000).getUTCHours();

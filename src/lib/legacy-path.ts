@@ -31,7 +31,7 @@ export function normalizeLegacyPath(pathname: string, search: URLSearchParams | 
 
 /** waltz 自身の URL。旧 URL がこれらと重なる場合は転送を作らない（既存ページを隠してしまうため） */
 const OWN_PREFIXES = ["/articles", "/p", "/categories", "/tags", "/community", "/admin", "/api", "/uploads", "/login", "/signup", "/_next"];
-const OWN_FILES = ["/feed.xml", "/robots.txt", "/sitemap.xml", "/llms.txt", "/favicon.ico"];
+const OWN_FILES = ["/feed.xml", "/robots.txt", "/sitemap.xml", "/llms.txt", "/ads.txt", "/favicon.ico"];
 
 export function collidesWithOwnRoute(normalized: string): boolean {
   if (normalized.startsWith("/?")) return false;

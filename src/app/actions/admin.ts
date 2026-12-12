@@ -204,6 +204,10 @@ export async function updateSettings(_: FormState, form: FormData): Promise<Form
     headerCtaUrl: v("headerCtaUrl"),
     posthogKey: v("posthogKey"),
     posthogHost: v("posthogHost").replace(/\/+$/, "") || DEFAULT_SETTINGS.posthogHost,
+    // AdSense の画面に出る「pub-…」をそのまま貼っても通るように ca- を補う
+    adsenseClient: v("adsenseClient").replace(/^pub-/, "ca-pub-"),
+    // プレーンテキストの1行にする（タグは取り除き、表示時も React がエスケープする）
+    noticeBar: v("noticeBar").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 200),
   };
   try {
     next.ctaBlocks = JSON.stringify(validateCtaJson(String(form.get("ctaBlocks") ?? "")));
@@ -221,6 +225,7 @@ export async function updateSettings(_: FormState, form: FormData): Promise<Form
   if (next.headerCtaUrl && !/^(https?:\/\/[^\s"'<>]+|\/[^\s"'<>]*)$/.test(next.headerCtaUrl)) return { error: "ヘッダーのボタンのリンク先は https:// か / から入力してください" };
   if (next.externalTagUrl && !/^https:\/\/[^\s"'<>]+$/.test(next.externalTagUrl))
     return { error: "外部タグのURLは https:// から始まるURLにしてください" };
+  if (next.adsenseClient && !/^ca-pub-\d{16}$/.test(next.adsenseClient)) return { error: "AdSense のパブリッシャーIDは ca-pub- と数字16桁で入力してください" };
   if (isDemo()) {
     // デモ環境では計測タグとURLを変えさせない（誰でも管理者でログインできるため）
     delete next.ga4Id;
@@ -228,6 +233,7 @@ export async function updateSettings(_: FormState, form: FormData): Promise<Form
     delete next.posthogKey;
     delete next.externalTagUrl;
     delete next.siteUrl;
+    delete next.adsenseClient;
   }
   saveSettings(next);
   refresh();
