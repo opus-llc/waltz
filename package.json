@@ -26,7 +26,7 @@
     "posthog-js": "^1.458.9",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "sanitize-html": "^2.18.1",
+    "sanitize-html": "^2.18.2",
     "server-only": "^0.0.1",
     "turndown": "^7.2.4",
     "turndown-plugin-gfm": "^1.0.2"
